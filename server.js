@@ -240,6 +240,17 @@ io.on('connection', (socket) => {
         console.log(`[SOS] ${user.name} triggered SOS at (${user.lat}, ${user.lon})`);
     });
 
+    socket.on('civilian:audio', ({ audio, mimeType } = {}) => {
+        const user = trackedUsers.get(socket.id);
+        if (!user || !audio) return;
+        io.emit('admin:audio', { name: user.name, audio, mimeType });
+        io.emit('admin:log', {
+            message: `🎙️ Voice message received from ${user.name}`,
+            type: 'sys'
+        });
+        console.log(`[AUDIO] Voice message from ${user.name}`);
+    });
+
     socket.on('admin:toggleDemo', () => {
         demoCiviliansEnabled = !demoCiviliansEnabled;
         console.log(`[DEMO] Simulated civilians ${demoCiviliansEnabled ? 'ENABLED' : 'DISABLED'}`);

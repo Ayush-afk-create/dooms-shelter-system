@@ -650,6 +650,9 @@ document.addEventListener('click', requestDoomsWakeLock, { once: true });
     <button id="sos-btn" onclick="sendSosAlert()" style="width:100%; padding:12px; margin-bottom:16px; background:#ef4444; color:white; font-weight:800; border:none; border-radius:8px; cursor:pointer; font-size:0.95rem; box-shadow:0 0 14px rgba(239,68,68,0.4);">
         🚨 SOS / NEED HELP
     </button>
+    <button id="ptt-btn" onclick="toggleWalkieTalkie()" style="width:100%; padding:12px; margin-bottom:16px; background:#6366f1; color:white; font-weight:800; border:none; border-radius:8px; cursor:pointer; font-size:0.95rem;">
+        🎙️ TALK TO HQ (AUDIO)
+    </button>
     <div style="background:rgba(15,23,42,0.85); border:1px solid #334155; border-radius:10px; padding:12px;">
         <div style="font-size:0.78rem; font-weight:700; color:#38bdf8; margin-bottom:8px;">🛡️ NEARBY OPEN SHELTERS</div>
         <div id="student-shelters" style="display:flex; flex-direction:column; gap:6px; font-size:0.78rem; color:#e2e8f0;">Loading shelters...</div>
@@ -861,4 +864,49 @@ if (typeof socket !== 'undefined') {
         box.style.display = 'block';
     });
 }
+</script>
+
+<script>
+// --- WALKIE-TALKIE AUDIO TO HQ ---
+let hqRecorder = null;
+let hqChunks = [];
+let hqRecording = false;
+
+window.toggleWalkieTalkie = async function () {
+    const btn = document.getElementById('ptt-btn');
+    if (hqRecording && hqRecorder) {
+        hqRecorder.stop();
+        hqRecording = false;
+        if (btn) {
+            btn.textContent = '🎙️ TALK TO HQ (AUDIO)';
+            btn.style.background = '#6366f1';
+        }
+        return;
+    }
+    try {
+        const stream = await navigator.mediaDevices.getUserMedia({ audio: true });
+        hqChunks = [];
+        hqRecorder = new MediaRecorder(stream);
+        hqRecorder.ondataavailable = (e) => { if (e.data.size > 0) hqChunks.push(e.data); };
+        hqRecorder.onstop = () => {
+            stream.getTracks().forEach((t) => t.stop());
+            const blob = new Blob(hqChunks, { type: hqRecorder.mimeType || 'audio/webm' });
+            const reader = new FileReader();
+            reader.onloadend = () => {
+                if (typeof socket !== 'undefined') {
+                    socket.emit('civilian:audio', { audio: reader.result, mimeType: blob.type });
+                }
+            };
+            reader.readAsDataURL(blob);
+        };
+        hqRecorder.start();
+        hqRecording = true;
+        if (btn) {
+            btn.textContent = '⏹️ RECORDING... TAP TO SEND TO HQ';
+            btn.style.background = '#eab308';
+        }
+    } catch (err) {
+        alert('Microphone access is required to send audio to HQ.');
+    }
+};
 </script>

@@ -910,3 +910,23 @@ window.exportEvacuationCsv = function () {
     URL.revokeObjectURL(url);
     logToDashboard('📄 Exported evacuation report (CSV).', 'success');
 };
+
+// --- RECEIVE CIVILIAN AUDIO AT HQ ---
+socket.on('admin:audio', ({ name, audio } = {}) => {
+    if (!audio) return;
+    let box = document.getElementById('hq-audio-box');
+    if (!box) {
+        box = document.createElement('div');
+        box.id = 'hq-audio-box';
+        box.style.cssText = 'position:fixed; top:14px; right:18px; z-index:9998; background:rgba(15,23,42,0.95); border:1px solid #6366f1; border-radius:10px; padding:10px 14px; color:#e2e8f0; box-shadow:0 8px 24px rgba(0,0,0,0.5); max-width:300px;';
+        document.body.appendChild(box);
+    }
+    box.innerHTML = `
+        <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:6px;">
+            <span style="font-size:0.8rem; font-weight:700; color:#a5b4fc;">🎙️ HQ AUDIO: ${name}</span>
+            <button onclick="document.getElementById('hq-audio-box').style.display='none'" style="background:transparent; border:none; color:#94a3b8; cursor:pointer;">✕</button>
+        </div>
+        <audio controls autoplay src="${audio}" style="width:100%; height:32px;"></audio>
+    `;
+    box.style.display = 'block';
+});
