@@ -763,6 +763,10 @@ window.openAdminSettings = function () {
                 <input id="new-shelter-cap" type="number" placeholder="Cap" value="500" style="width:76px; padding:6px 8px; border-radius:4px; border:1px solid #334155; background:#1e293b; color:#e2e8f0; font-size:0.78rem;" />
                 <button onclick="startPlaceShelter()" style="padding:6px 10px; background:#38bdf8; color:#0f172a; font-weight:700; border:none; border-radius:4px; cursor:pointer; font-size:0.75rem;">Place on Map</button>
             </div>
+            <hr style="border-color:#1e293b; margin:16px 0;" />
+            <button onclick="exportEvacuationCsv()" style="width:100%; padding:8px 12px; background:#22c55e; color:#0f172a; font-weight:800; border:none; border-radius:6px; cursor:pointer; font-size:0.8rem;">
+                📄 EXPORT EVACUATION REPORT (CSV)
+            </button>
         </div>
     `;
     modal.style.display = 'flex';
@@ -832,3 +836,28 @@ socket.on('admin:sos', ({ id, name, lat, lon } = {}) => {
         setTimeout(() => map.removeLayer(sosRing), 30000);
     }
 });
+
+// --- EXPORT EVACUATION REPORT (CSV) ---
+window.exportEvacuationCsv = function () {
+    const rows = [['Name', 'Type', 'Latitude', 'Longitude', 'Assigned Shelter', 'Status']];
+    Object.values(latestUsersMap || {}).forEach((u) => {
+        const status = u.sos ? 'SOS' : (u.arrived ? 'Arrived' : (u.assignedShelter ? 'En route' : 'Tracking'));
+        rows.push([
+            `"${(u.name || '').replace(/"/g, '""')}"`,
+            u.isSimulated ? 'Simulated' : 'Live GPS',
+            u.lat ?? '',
+            u.lon ?? '',
+            `"${(u.assignedShelter || 'Unassigned').replace(/"/g, '""')}"`,
+            status
+        ]);
+    });
+    const csv = rows.map((r) => r.join(',')).join('\n');
+    const blob = new Blob([csv], { type: 'text/csv;charset=utf-8;' });
+    const url = URL.createObjectURL(blob);
+    const a = document.createElement('a');
+    a.href = url;
+    a.download = `dooms-evacuation-report-${new Date().toISOString().slice(0, 10)}.csv`;
+    a.click();
+    URL.revokeObjectURL(url);
+    logToDashboard('📄 Exported evacuation report (CSV).', 'success');
+};
