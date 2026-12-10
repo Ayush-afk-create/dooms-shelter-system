@@ -82,6 +82,27 @@
             style="position:fixed; top:12px; left:12px; z-index:1100; background:#0f172a; color:#38bdf8; border:1px solid #334155; border-radius:6px; padding:6px 10px; font-weight:700; cursor:pointer; box-shadow:0 2px 8px rgba(0,0,0,0.4);">
             ☰
         </button>
+        <div id="live-hud" style="position:fixed; bottom:18px; right:18px; z-index:1000; background:rgba(15,23,42,0.88); backdrop-filter:blur(10px); border:1px solid rgba(56,189,248,0.3); border-radius:10px; padding:12px 16px; color:#e2e8f0; font-size:0.78rem; min-width:230px; box-shadow:0 8px 24px rgba(0,0,0,0.5);">
+            <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:8px;">
+                <span style="font-weight:700; color:#38bdf8; letter-spacing:0.5px;">LIVE TELEMETRY</span>
+                <span id="hud-routing-badge" style="background:rgba(34,197,94,0.2); color:#22c55e; border:1px solid #22c55e; padding:2px 6px; border-radius:4px; font-size:0.65rem; font-weight:700;">OSRM ROAD-NET</span>
+            </div>
+            <div style="display:flex; justify-content:space-between; margin-bottom:4px;">
+                <span style="color:#94a3b8;">Evacuated:</span>
+                <span id="hud-evac-count" style="font-weight:700;">0 / 40 (0%)</span>
+            </div>
+            <div style="width:100%; height:6px; background:rgba(255,255,255,0.1); border-radius:3px; overflow:hidden; margin-bottom:8px;">
+                <div id="hud-evac-bar" style="width:0%; height:100%; background:linear-gradient(90deg, #38bdf8, #22c55e); transition:width 0.3s ease;"></div>
+            </div>
+            <div style="display:flex; justify-content:space-between; margin-bottom:2px;">
+                <span style="color:#94a3b8;">Open Shelters:</span>
+                <span id="hud-open-shelters" style="font-weight:700;">5 / 5</span>
+            </div>
+            <div style="display:flex; justify-content:space-between;">
+                <span style="color:#94a3b8;">Avg Route Dist:</span>
+                <span id="hud-avg-dist" style="font-weight:700;">—</span>
+            </div>
+        </div>
     </div>
 
     <!-- Leaflet JS -->

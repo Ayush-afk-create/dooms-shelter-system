@@ -627,3 +627,35 @@ window.toggleSidebar = function () {
     container.classList.toggle('sidebar-collapsed');
     setTimeout(() => map.invalidateSize(), 150);
 };
+
+// --- FLOATING LIVE TELEMETRY HUD ---
+function updateLiveHud(usersMap, sheltersData, assignments) {
+    const users = Object.values(usersMap || latestUsersMap || {});
+    const total = users.length;
+    const arrived = users.filter((u) => u.arrived).length;
+    const pct = total > 0 ? Math.round((arrived / total) * 100) : 0;
+
+    const evacEl = document.getElementById('hud-evac-count');
+    const barEl = document.getElementById('hud-evac-bar');
+    if (evacEl) evacEl.textContent = `${arrived} / ${total} (${pct}%)`;
+    if (barEl) barEl.style.width = `${pct}%`;
+
+    if (Array.isArray(sheltersData)) {
+        const openCount = sheltersData.filter((s) => s.status !== 'closed').length;
+        const openEl = document.getElementById('hud-open-shelters');
+        if (openEl) openEl.textContent = `${openCount} / ${sheltersData.length}`;
+    }
+
+    if (Array.isArray(assignments) && assignments.length > 0) {
+        const valid = assignments.filter((a) => typeof a.distMeters === 'number' || typeof a.distanceKm === 'number');
+        if (valid.length > 0) {
+            const avgM = Math.round(valid.reduce((sum, a) => sum + (a.distMeters ?? (a.distanceKm * 1000)), 0) / valid.length);
+            const avgEl = document.getElementById('hud-avg-dist');
+            if (avgEl) avgEl.textContent = `${avgM} m`;
+        }
+    }
+}
+
+socket.on('tracking:update', (users) => updateLiveHud(users, null, null));
+socket.on('shelters:update', (sheltersData) => updateLiveHud(null, sheltersData, null));
+socket.on('evacuate:assignments', (data) => updateLiveHud(null, data?.shelters, data?.assignments));
