@@ -673,3 +673,18 @@ socket.on('evacuate:reset', () => {
     const avgEl = document.getElementById('hud-avg-dist');
     if (avgEl) avgEl.textContent = '—';
 });
+
+// --- TOGGLE DEMO CIVILIANS ---
+window.toggleDemoCivilians = function () {
+    socket.emit('admin:toggleDemo');
+};
+
+socket.on('demo:status', ({ enabled }) => {
+    const btn = document.getElementById('toggle-demo-btn');
+    if (btn) {
+        btn.textContent = enabled ? '👥 DEMO CIVILIANS: ON' : '👥 DEMO CIVILIANS: OFF';
+        btn.style.borderColor = enabled ? '#a855f7' : '#64748b';
+        btn.style.color = enabled ? '#e9d5ff' : '#94a3b8';
+    }
+    logToDashboard(`👥 Demo civilians ${enabled ? 'enabled' : 'disabled'}.`, 'sys');
+});

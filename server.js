@@ -201,6 +201,14 @@ io.on('connection', (socket) => {
         await runEvacuation();
     });
 
+    socket.on('admin:toggleDemo', () => {
+        demoCiviliansEnabled = !demoCiviliansEnabled;
+        console.log(`[DEMO] Simulated civilians ${demoCiviliansEnabled ? 'ENABLED' : 'DISABLED'}`);
+        io.emit('demo:status', { enabled: demoCiviliansEnabled });
+        io.emit('tracking:update', getAllUsers());
+        io.emit('tracking:count', trackedUsers.size + (demoCiviliansEnabled ? simulatedUsers.length : 0));
+    });
+
     socket.on('admin:reset', () => {
         initSimulatedUsers();
         shelters.forEach((s) => {
@@ -310,6 +318,7 @@ async function fetchOsrmRoute(startLon, startLat, endLon, endLat) {
 
 // --- Simulated Civilian Movement Loop ---
 setInterval(() => {
+    if (!demoCiviliansEnabled) return;
     let moved = false;
     let occupancyChanged = false;
     for (const u of simulatedUsers) {
@@ -358,7 +367,7 @@ setInterval(() => {
     if (occupancyChanged) {
         io.emit('shelters:update', shelters);
     }
-}, 1000);
+}, 1500);
 
 // --- Start Server ---
 const PORT = process.env.PORT || 3001;
