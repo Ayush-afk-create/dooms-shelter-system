@@ -704,11 +704,19 @@ socket.on('shelters:update', (sheltersData) => {
             const marker = L.marker([s.lat, s.lon], {
                 icon: L.divIcon({
                     className: 'custom-div-icon',
-                    html: `<div style="width:28px;height:28px;background:#138808;border:2px solid #fff;border-radius:50%;display:flex;align-items:center;justify-content:center;font-size:14px;box-shadow:0 0 10px rgba(19,136,8,0.8);">🛡️</div>`,
-                    iconSize: [28, 28],
-                    iconAnchor: [14, 14]
+                    html: `
+                        <div style="position:relative; width:36px; height:36px; display:flex; justify-content:center; align-items:center;">
+                            <div style="position:absolute; width:44px; height:44px; background:rgba(19,136,8,0.22); border-radius:50%;"></div>
+                            <div style="width:28px; height:28px; background:#0f172a; border:2.5px solid #22c55e; border-radius:50%; display:flex; align-items:center; justify-content:center; box-shadow:0 0 12px rgba(34,197,94,0.75); z-index:2; font-size:14px;">🛡️</div>
+                        </div>
+                    `,
+                    iconSize: [36, 36],
+                    iconAnchor: [18, 18]
                 })
-            }).addTo(map).bindTooltip(s.name, { permanent: true, direction: 'bottom', className: 'bunker-label' });
+            })
+                .addTo(map)
+                .bindTooltip(s.name, { permanent: true, direction: 'bottom', className: 'bunker-label' })
+                .bindPopup(`<b>${s.name}</b><br>Occupancy: ${s.current_occupancy || 0} / ${s.max_capacity}<br>Status: ${(s.status || 'open').toUpperCase()}`);
             dynamicShelterMarkers.push(marker);
         }
     });
