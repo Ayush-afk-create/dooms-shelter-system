@@ -746,3 +746,60 @@ window.sendSosAlert = function () {
     }
 };
 </script>
+
+<script>
+// --- BIG EVACUATION ALERT + SIREN SOUND ON CIVILIAN DEVICE ---
+function playEvacSiren() {
+    try {
+        const AudioCtx = window.AudioContext || window.webkitAudioContext;
+        if (!AudioCtx) return;
+        const ctx = new AudioCtx();
+        const now = ctx.currentTime;
+        for (let i = 0; i < 3; i++) {
+            const osc = ctx.createOscillator();
+            const gain = ctx.createGain();
+            osc.type = 'sawtooth';
+            osc.frequency.setValueAtTime(880, now + i * 0.45);
+            osc.frequency.linearRampToValueAtTime(620, now + i * 0.45 + 0.35);
+            gain.gain.setValueAtTime(0.25, now + i * 0.45);
+            gain.gain.exponentialRampToValueAtTime(0.01, now + i * 0.45 + 0.4);
+            osc.connect(gain);
+            gain.connect(ctx.destination);
+            osc.start(now + i * 0.45);
+            osc.stop(now + i * 0.45 + 0.42);
+        }
+    } catch (_) {}
+}
+
+function showBigEvacBanner(data) {
+    if (navigator.vibrate) {
+        navigator.vibrate([300, 150, 300, 150, 400]);
+    }
+    playEvacSiren();
+
+    let overlay = document.getElementById('big-evac-overlay');
+    if (!overlay) {
+        overlay = document.createElement('div');
+        overlay.id = 'big-evac-overlay';
+        overlay.style.cssText = 'position:fixed; inset:0; background:rgba(153,27,27,0.95); z-index:99999; display:flex; flex-direction:column; align-items:center; justify-content:center; padding:24px; text-align:center; color:white;';
+        document.body.appendChild(overlay);
+    }
+    overlay.innerHTML = `
+        <div style="font-size:3.2rem; margin-bottom:8px;">🚨</div>
+        <h2 style="margin:0 0 8px; font-size:1.7rem; letter-spacing:1px;">EVACUATE IMMEDIATELY</h2>
+        <p style="margin:0 0 16px; font-size:0.95rem; color:#fecaca;">Proceed to your assigned DOOMS shelter:</p>
+        <div style="background:rgba(0,0,0,0.35); border:2px solid #fca5a5; border-radius:10px; padding:14px 18px; margin-bottom:20px; width:100%; max-width:340px;">
+            <div style="font-size:1.15rem; font-weight:800; color:#fff;">${data.bunkerName || 'Nearest Open Shelter'}</div>
+            <div style="font-size:0.9rem; color:#fde047; margin-top:4px;">📍 ${data.distMeters || 0}m away</div>
+        </div>
+        <button onclick="document.getElementById('big-evac-overlay').style.display='none'" style="padding:12px 28px; background:white; color:#991b1b; font-weight:900; border:none; border-radius:8px; font-size:1rem; cursor:pointer;">
+            VIEW ROUTE ON MAP
+        </button>
+    `;
+    overlay.style.display = 'flex';
+}
+
+if (typeof socket !== 'undefined') {
+    socket.on('evacuate:assigned', showBigEvacBanner);
+}
+</script>
