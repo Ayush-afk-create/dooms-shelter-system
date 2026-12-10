@@ -222,6 +222,24 @@ io.on('connection', (socket) => {
         console.log(`[ARRIVED] ${user.name} checked in safely at ${user.assignedShelter || 'shelter'}`);
     });
 
+    socket.on('civilian:sos', () => {
+        const user = trackedUsers.get(socket.id);
+        if (!user) return;
+        user.sos = true;
+        io.emit('tracking:update', getAllUsers());
+        io.emit('admin:sos', {
+            id: socket.id,
+            name: user.name,
+            lat: user.lat,
+            lon: user.lon
+        });
+        io.emit('admin:log', {
+            message: `🚨 SOS ALERT: ${user.name} needs immediate help!`,
+            type: 'alert'
+        });
+        console.log(`[SOS] ${user.name} triggered SOS at (${user.lat}, ${user.lon})`);
+    });
+
     socket.on('admin:toggleDemo', () => {
         demoCiviliansEnabled = !demoCiviliansEnabled;
         console.log(`[DEMO] Simulated civilians ${demoCiviliansEnabled ? 'ENABLED' : 'DISABLED'}`);

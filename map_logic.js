@@ -805,3 +805,18 @@ window.startPlaceShelter = function () {
 socket.on('admin:log', ({ message, type } = {}) => {
     if (message) logToDashboard(message, type || 'sys');
 });
+
+// --- SOS PRIORITY BEACON ---
+socket.on('admin:sos', ({ id, name, lat, lon } = {}) => {
+    if (typeof lat === 'number' && typeof lon === 'number') {
+        const sosRing = L.circleMarker([lat, lon], {
+            radius: 22,
+            color: '#ef4444',
+            fillColor: '#ef4444',
+            fillOpacity: 0.35,
+            weight: 3
+        }).addTo(map).bindTooltip(`🚨 SOS: ${name}`, { permanent: true, direction: 'top' }).openTooltip();
+        map.setView([lat, lon], 17, { animate: true });
+        setTimeout(() => map.removeLayer(sosRing), 30000);
+    }
+});
