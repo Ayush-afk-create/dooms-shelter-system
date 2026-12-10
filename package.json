@@ -1,0 +1,25 @@
+{
+  "name": "dooms-shelter-system",
+  "version": "1.0.0",
+  "description": "DOOMS Emergency Shelter Locator & Evacuation Command System",
+  "main": "server.js",
+  "scripts": {
+    "start": "node server.js",
+    "test": "node -c server.js"
+  },
+  "keywords": [
+    "emergency",
+    "shelter",
+    "evacuation",
+    "socket.io"
+  ],
+  "license": "ISC",
+  "dependencies": {
+    "cors": "^2.8.6",
+    "express": "^5.2.1",
+    "socket.io": "^4.8.3"
+  },
+  "optionalDependencies": {
+    "twilio": "^5.0.0"
+  }
+}

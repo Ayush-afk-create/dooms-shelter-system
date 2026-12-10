@@ -1,0 +1,52 @@
+[
+  {
+    "id": "shelter-glbajaj-main",
+    "name": "GL Bajaj Academic Block A Bunker",
+    "lat": 28.4744,
+    "lon": 77.4930,
+    "max_capacity": 1200,
+    "strength": 95,
+    "current_occupancy": 0,
+    "status": "open"
+  },
+  {
+    "id": "shelter-kp3-auditorium",
+    "name": "Knowledge Park 3 Central Auditorium Shelter",
+    "lat": 28.4768,
+    "lon": 77.4905,
+    "max_capacity": 900,
+    "strength": 88,
+    "current_occupancy": 0,
+    "status": "open"
+  },
+  {
+    "id": "shelter-sharda-north",
+    "name": "KP-III North Tech Hub Shelter",
+    "lat": 28.4782,
+    "lon": 77.4962,
+    "max_capacity": 1500,
+    "strength": 92,
+    "current_occupancy": 0,
+    "status": "open"
+  },
+  {
+    "id": "shelter-parichowk-west",
+    "name": "Pari Chowk Metro Underground Shelter",
+    "lat": 28.4712,
+    "lon": 77.4888,
+    "max_capacity": 2000,
+    "strength": 98,
+    "current_occupancy": 0,
+    "status": "open"
+  },
+  {
+    "id": "shelter-kp3-sports",
+    "name": "GL Bajaj Sports Complex Safe Zone",
+    "lat": 28.4720,
+    "lon": 77.4968,
+    "max_capacity": 800,
+    "strength": 80,
+    "current_occupancy": 0,
+    "status": "open"
+  }
+]
