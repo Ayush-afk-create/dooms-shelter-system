@@ -549,3 +549,11 @@ button:disabled {
     text-align: center;
     white-space: nowrap;
 }
+
+/* Retractable Sidebar */
+#ui-container.sidebar-collapsed #sidebar {
+    display: none;
+}
+#ui-container.sidebar-collapsed #map {
+    width: 100vw;
+}

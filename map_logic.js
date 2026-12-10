@@ -619,3 +619,11 @@ document.addEventListener('DOMContentLoaded', () => {
         thumb.src = getQrImageUrl(140);
     }
 });
+
+// --- RETRACTABLE SIDEBAR ---
+window.toggleSidebar = function () {
+    const container = document.getElementById('ui-container');
+    if (!container) return;
+    container.classList.toggle('sidebar-collapsed');
+    setTimeout(() => map.invalidateSize(), 150);
+};
