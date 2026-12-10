@@ -402,8 +402,10 @@ async function sendTelegramBroadcast() {
     const bunkerList = bunkers.map(b => b.id).join(", ");
 
     try {
-        const message = `EMERGENCY ALERT: Proceed to nearest open DOOMS shelter (${bunkers.map(b => b.id).join(', ')}).`;
+        const customMsg = (document.getElementById('broadcast-input')?.value || '').trim();
+        const message = customMsg || `EMERGENCY ALERT: Proceed to nearest open DOOMS shelter (${bunkers.map(b => b.id).join(', ')}).`;
         socket.emit('admin:broadcast', { message, severity: 'critical' });
+        if (document.getElementById('broadcast-input')) document.getElementById('broadcast-input').value = '';
 
         const res = await fetch('/api/broadcast', {
             method: 'POST',

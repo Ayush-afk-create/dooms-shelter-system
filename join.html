@@ -817,3 +817,26 @@ if (typeof socket !== 'undefined') {
     socket.on('evacuate:assigned', showBigEvacBanner);
 }
 </script>
+
+<script>
+if (typeof socket !== 'undefined') {
+    socket.on('emergency:broadcast', ({ message } = {}) => {
+        if (!message) return;
+        if (navigator.vibrate) navigator.vibrate([400, 150, 400]);
+        playEvacSiren();
+        let box = document.getElementById('broadcast-banner');
+        if (!box) {
+            box = document.createElement('div');
+            box.id = 'broadcast-banner';
+            box.style.cssText = 'position:fixed; top:14px; left:50%; transform:translateX(-50%); z-index:99998; background:#0284c7; color:white; border:2px solid #7dd3fc; border-radius:10px; padding:14px 18px; max-width:360px; width:90%; box-shadow:0 8px 24px rgba(2,132,199,0.6); text-align:center;';
+            document.body.appendChild(box);
+        }
+        box.innerHTML = `
+            <div style="font-weight:800; font-size:0.95rem; margin-bottom:4px;">📢 EMERGENCY BROADCAST</div>
+            <div style="font-size:0.85rem; margin-bottom:10px;">${message}</div>
+            <button onclick="document.getElementById('broadcast-banner').style.display='none'" style="padding:6px 14px; background:white; color:#0284c7; border:none; border-radius:6px; font-weight:800; cursor:pointer; font-size:0.78rem;">OK</button>
+        `;
+        box.style.display = 'block';
+    });
+}
+</script>
