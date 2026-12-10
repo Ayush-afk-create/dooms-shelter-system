@@ -695,6 +695,15 @@ let dynamicShelterMarkers = [];
 
 socket.on('shelters:update', (sheltersData) => {
     latestSheltersList = sheltersData || [];
+    // Sync updated capacities & occupancies to existing map bunkers
+    latestSheltersList.forEach((s) => {
+        const match = bunkers.find((b) => b.id === s.name || b.id === s.id);
+        if (match) {
+            match.max_capacity = s.max_capacity;
+            match.current_occupancy = s.current_occupancy || 0;
+            match.status = s.status || 'open';
+        }
+    });
     // Sync newly added shelters onto the Leaflet map
     dynamicShelterMarkers.forEach((m) => map.removeLayer(m));
     dynamicShelterMarkers = [];
