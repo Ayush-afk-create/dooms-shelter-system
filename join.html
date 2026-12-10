@@ -749,31 +749,45 @@ window.sendSosAlert = function () {
 
 <script>
 // --- BIG EVACUATION ALERT + SIREN SOUND ON CIVILIAN DEVICE ---
+let doomsAudioCtx = null;
+document.addEventListener('click', () => {
+    try {
+        const AudioCtx = window.AudioContext || window.webkitAudioContext;
+        if (AudioCtx && !doomsAudioCtx) {
+            doomsAudioCtx = new AudioCtx();
+        }
+        if (doomsAudioCtx && doomsAudioCtx.state === 'suspended') {
+            doomsAudioCtx.resume();
+        }
+    } catch (_) {}
+}, { once: true });
+
 function playEvacSiren() {
     try {
         const AudioCtx = window.AudioContext || window.webkitAudioContext;
         if (!AudioCtx) return;
-        const ctx = new AudioCtx();
+        const ctx = doomsAudioCtx || new AudioCtx();
+        if (ctx.state === 'suspended') ctx.resume();
         const now = ctx.currentTime;
-        for (let i = 0; i < 3; i++) {
+        for (let i = 0; i < 4; i++) {
             const osc = ctx.createOscillator();
             const gain = ctx.createGain();
-            osc.type = 'sawtooth';
-            osc.frequency.setValueAtTime(880, now + i * 0.45);
-            osc.frequency.linearRampToValueAtTime(620, now + i * 0.45 + 0.35);
-            gain.gain.setValueAtTime(0.25, now + i * 0.45);
-            gain.gain.exponentialRampToValueAtTime(0.01, now + i * 0.45 + 0.4);
+            osc.type = 'square';
+            osc.frequency.setValueAtTime(980, now + i * 0.42);
+            osc.frequency.linearRampToValueAtTime(620, now + i * 0.42 + 0.35);
+            gain.gain.setValueAtTime(1.0, now + i * 0.42);
+            gain.gain.exponentialRampToValueAtTime(0.05, now + i * 0.42 + 0.38);
             osc.connect(gain);
             gain.connect(ctx.destination);
-            osc.start(now + i * 0.45);
-            osc.stop(now + i * 0.45 + 0.42);
+            osc.start(now + i * 0.42);
+            osc.stop(now + i * 0.42 + 0.4);
         }
     } catch (_) {}
 }
 
 function showBigEvacBanner(data) {
     if (navigator.vibrate) {
-        navigator.vibrate([300, 150, 300, 150, 400]);
+        navigator.vibrate([500, 150, 500, 150, 700]);
     }
     playEvacSiren();
 
