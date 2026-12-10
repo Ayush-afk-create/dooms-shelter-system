@@ -562,3 +562,60 @@ socket.on('tracking:update', (users) => {
     latestUsersMap = users || {};
     renderMemberSearch();
 });
+
+// --- QR CODE & SHAREABLE JOIN LINK ---
+function getJoinUrl() {
+    return `${window.location.origin}/join.html`;
+}
+
+function getQrImageUrl(size = 260) {
+    return `https://api.qrserver.com/v1/create-qr-code/?size=${size}x${size}&data=${encodeURIComponent(getJoinUrl())}`;
+}
+
+window.openQrModal = function () {
+    let modal = document.getElementById('qr-modal');
+    if (!modal) {
+        modal = document.createElement('div');
+        modal.id = 'qr-modal';
+        modal.style.cssText = 'position:fixed; inset:0; background:rgba(0,0,0,0.8); display:flex; align-items:center; justify-content:center; z-index:9999;';
+        modal.innerHTML = `
+            <div style="background:#0f172a; border:1px solid #334155; border-radius:12px; padding:24px; text-align:center; max-width:340px; width:90%; color:#e2e8f0;">
+                <h3 style="margin-top:0; color:#38bdf8;">Scan to Join DOOMS</h3>
+                <img id="qr-large" src="${getQrImageUrl(260)}" alt="DOOMS QR" style="width:240px; height:240px; background:white; padding:8px; border-radius:8px; margin:12px 0;" />
+                <div style="font-size:0.75rem; color:#94a3b8; word-break:break-all; margin-bottom:14px;">${getJoinUrl()}</div>
+                <div style="display:flex; gap:8px; justify-content:center; flex-wrap:wrap;">
+                    <a href="${getQrImageUrl(400)}" download="dooms-join-qr.png" target="_blank" style="padding:8px 12px; background:#38bdf8; color:#0f172a; font-weight:700; border-radius:6px; text-decoration:none; font-size:0.8rem;">Download QR</a>
+                    <a href="https://wa.me/?text=${encodeURIComponent('Join DOOMS Evacuation Grid: ' + getJoinUrl())}" target="_blank" style="padding:8px 12px; background:#22c55e; color:#0f172a; font-weight:700; border-radius:6px; text-decoration:none; font-size:0.8rem;">WhatsApp</a>
+                    <button onclick="shareJoinLink()" style="padding:8px 12px; background:#6366f1; color:white; font-weight:700; border:none; border-radius:6px; cursor:pointer; font-size:0.8rem;">Share</button>
+                    <button onclick="document.getElementById('qr-modal').style.display='none'" style="padding:8px 12px; background:#334155; color:white; border:none; border-radius:6px; cursor:pointer; font-size:0.8rem;">Close</button>
+                </div>
+            </div>
+        `;
+        document.body.appendChild(modal);
+    } else {
+        modal.style.display = 'flex';
+    }
+};
+
+window.shareJoinLink = async function () {
+    const url = getJoinUrl();
+    if (navigator.share) {
+        try {
+            await navigator.share({ title: 'DOOMS Evacuation Grid', text: 'Join the DOOMS live evacuation map:', url });
+            return;
+        } catch (_) {}
+    }
+    try {
+        await navigator.clipboard.writeText(url);
+        logToDashboard(`📋 Join link copied: ${url}`, 'success');
+    } catch (_) {
+        prompt('Copy DOOMS Join Link:', url);
+    }
+};
+
+document.addEventListener('DOMContentLoaded', () => {
+    const thumb = document.getElementById('qr-thumb');
+    if (thumb) {
+        thumb.src = getQrImageUrl(140);
+    }
+});
