@@ -9,15 +9,16 @@ const { allocateShelters } = require('./allocate_shelters');
 const app = express();
 app.use(cors());
 app.use(express.json());
-const ADMIN_PASSWORD = process.env.ADMIN_PASSWORD || 'dooms2026';
+const ADMIN_USER = process.env.ADMIN_USER || 'dooms';
+const ADMIN_PASSWORD = process.env.ADMIN_PASSWORD || 'dooms';
 
 function requireAdminAuth(req, res, next) {
     if (req.path === '/' || req.path === '/index.html') {
         const authHeader = req.headers.authorization || '';
         const base64 = authHeader.startsWith('Basic ') ? authHeader.slice(6) : '';
         const decoded = Buffer.from(base64, 'base64').toString('utf8');
-        const [, pass] = decoded.split(':');
-        if (pass === ADMIN_PASSWORD) {
+        const [user, pass] = decoded.split(':');
+        if (user === ADMIN_USER && pass === ADMIN_PASSWORD) {
             return next();
         }
         res.set('WWW-Authenticate', 'Basic realm="DOOMS Command Centre"');
