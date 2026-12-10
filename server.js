@@ -213,6 +213,43 @@ io.on('connection', (socket) => {
         io.emit('tracking:count', trackedUsers.size + (demoCiviliansEnabled ? simulatedUsers.length : 0));
     });
 
+    socket.on('admin:updateShelter', ({ id, name, max_capacity } = {}) => {
+        const shelter = shelters.find((s) => s.id === id);
+        if (!shelter) return;
+        if (name && name.trim()) shelter.name = name.trim();
+        const cap = Number(max_capacity);
+        if (Number.isFinite(cap) && cap > 0) shelter.max_capacity = cap;
+        try {
+            fs.writeFileSync(sheltersPath, JSON.stringify(shelters, null, 2));
+        } catch (err) {
+            console.error('[SHELTERS] Failed to save shelters.json:', err.message);
+        }
+        io.emit('shelters:update', shelters);
+        console.log(`[SHELTER] Updated ${shelter.name} (cap: ${shelter.max_capacity})`);
+    });
+
+    socket.on('admin:addShelter', ({ name, max_capacity, lat, lon } = {}) => {
+        if (!name || typeof lat !== 'number' || typeof lon !== 'number') return;
+        const newShelter = {
+            id: `shelter-${Date.now()}`,
+            name: name.trim(),
+            lat,
+            lon,
+            max_capacity: Number(max_capacity) > 0 ? Number(max_capacity) : 500,
+            strength: 85,
+            current_occupancy: 0,
+            status: 'open'
+        };
+        shelters.push(newShelter);
+        try {
+            fs.writeFileSync(sheltersPath, JSON.stringify(shelters, null, 2));
+        } catch (err) {
+            console.error('[SHELTERS] Failed to save shelters.json:', err.message);
+        }
+        io.emit('shelters:update', shelters);
+        console.log(`[SHELTER] Added ${newShelter.name} at (${lat.toFixed(4)}, ${lon.toFixed(4)})`);
+    });
+
     socket.on('admin:reset', () => {
         initSimulatedUsers();
         shelters.forEach((s) => {

@@ -688,3 +688,99 @@ socket.on('demo:status', ({ enabled }) => {
     }
     logToDashboard(`👥 Demo civilians ${enabled ? 'enabled' : 'disabled'}.`, 'sys');
 });
+
+// --- ADMIN SETTINGS MODAL (EDIT & ADD SHELTERS) ---
+let latestSheltersList = [];
+let dynamicShelterMarkers = [];
+
+socket.on('shelters:update', (sheltersData) => {
+    latestSheltersList = sheltersData || [];
+    // Sync newly added shelters onto the Leaflet map
+    dynamicShelterMarkers.forEach((m) => map.removeLayer(m));
+    dynamicShelterMarkers = [];
+    latestSheltersList.forEach((s) => {
+        const existsInStatic = bunkers.some((b) => b.id === s.name);
+        if (!existsInStatic) {
+            const marker = L.marker([s.lat, s.lon], {
+                icon: L.divIcon({
+                    className: 'custom-div-icon',
+                    html: `<div style="width:28px;height:28px;background:#138808;border:2px solid #fff;border-radius:50%;display:flex;align-items:center;justify-content:center;font-size:14px;box-shadow:0 0 10px rgba(19,136,8,0.8);">🛡️</div>`,
+                    iconSize: [28, 28],
+                    iconAnchor: [14, 14]
+                })
+            }).addTo(map).bindTooltip(s.name, { permanent: true, direction: 'bottom', className: 'bunker-label' });
+            dynamicShelterMarkers.push(marker);
+        }
+    });
+});
+
+window.openAdminSettings = function () {
+    let modal = document.getElementById('admin-settings-modal');
+    if (!modal) {
+        modal = document.createElement('div');
+        modal.id = 'admin-settings-modal';
+        modal.style.cssText = 'position:fixed; inset:0; background:rgba(0,0,0,0.8); display:flex; align-items:center; justify-content:center; z-index:9999;';
+        document.body.appendChild(modal);
+    }
+
+    const listHtml = latestSheltersList.map((s) => `
+        <div style="display:flex; gap:6px; align-items:center; margin-bottom:8px;">
+            <input id="edit-name-${s.id}" type="text" value="${s.name}" style="flex:1; padding:6px 8px; border-radius:4px; border:1px solid #334155; background:#1e293b; color:#e2e8f0; font-size:0.78rem;" />
+            <input id="edit-cap-${s.id}" type="number" value="${s.max_capacity}" style="width:76px; padding:6px 8px; border-radius:4px; border:1px solid #334155; background:#1e293b; color:#e2e8f0; font-size:0.78rem;" />
+            <button onclick="saveShelterEdit('${s.id}')" style="padding:6px 10px; background:#22c55e; color:#0f172a; font-weight:700; border:none; border-radius:4px; cursor:pointer; font-size:0.75rem;">Save</button>
+        </div>
+    `).join('');
+
+    modal.innerHTML = `
+        <div style="background:#0f172a; border:1px solid #334155; border-radius:12px; padding:20px; max-width:480px; width:92%; max-height:85vh; overflow-y:auto; color:#e2e8f0;">
+            <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:14px;">
+                <h3 style="margin:0; color:#38bdf8;">⚙️ Admin Settings — Shelters</h3>
+                <button onclick="document.getElementById('admin-settings-modal').style.display='none'" style="background:#334155; color:white; border:none; border-radius:6px; padding:4px 10px; cursor:pointer;">✕</button>
+            </div>
+            <div style="font-size:0.78rem; color:#94a3b8; margin-bottom:8px;">Edit Existing Shelters (Name & Capacity)</div>
+            ${listHtml}
+            <hr style="border-color:#1e293b; margin:16px 0;" />
+            <div style="font-size:0.78rem; color:#94a3b8; margin-bottom:8px;">Add New Shelter (click map to place)</div>
+            <div style="display:flex; gap:6px; align-items:center;">
+                <input id="new-shelter-name" type="text" placeholder="Shelter Name" style="flex:1; padding:6px 8px; border-radius:4px; border:1px solid #334155; background:#1e293b; color:#e2e8f0; font-size:0.78rem;" />
+                <input id="new-shelter-cap" type="number" placeholder="Cap" value="500" style="width:76px; padding:6px 8px; border-radius:4px; border:1px solid #334155; background:#1e293b; color:#e2e8f0; font-size:0.78rem;" />
+                <button onclick="startPlaceShelter()" style="padding:6px 10px; background:#38bdf8; color:#0f172a; font-weight:700; border:none; border-radius:4px; cursor:pointer; font-size:0.75rem;">Place on Map</button>
+            </div>
+        </div>
+    `;
+    modal.style.display = 'flex';
+};
+
+window.saveShelterEdit = function (id) {
+    const nameEl = document.getElementById(`edit-name-${id}`);
+    const capEl = document.getElementById(`edit-cap-${id}`);
+    if (!nameEl || !capEl) return;
+    socket.emit('admin:updateShelter', {
+        id,
+        name: nameEl.value,
+        max_capacity: Number(capEl.value)
+    });
+    logToDashboard(`💾 Saved shelter: ${nameEl.value} (Cap: ${capEl.value})`, 'success');
+};
+
+window.startPlaceShelter = function () {
+    const name = (document.getElementById('new-shelter-name')?.value || '').trim();
+    const max_capacity = Number(document.getElementById('new-shelter-cap')?.value || 500);
+    if (!name) {
+        alert('Please enter a shelter name first.');
+        return;
+    }
+    document.getElementById('admin-settings-modal').style.display = 'none';
+    document.getElementById('map').style.cursor = 'crosshair';
+    logToDashboard(`📍 Click anywhere on the map to place "${name}"...`, 'sys');
+    map.once('click', (e) => {
+        document.getElementById('map').style.cursor = '';
+        socket.emit('admin:addShelter', {
+            name,
+            max_capacity,
+            lat: e.latlng.lat,
+            lon: e.latlng.lng
+        });
+        logToDashboard(`🛡️ Added shelter "${name}" at (${e.latlng.lat.toFixed(4)}, ${e.latlng.lng.toFixed(4)})`, 'success');
+    });
+};
