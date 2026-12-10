@@ -55,3 +55,13 @@ npm install
 node server.js
 ```
 Open `http://localhost:3001` (Command Centre) and `http://localhost:3001/join.html` (Civilian Portal).
+
+## Team & Academic Credits
+- **Project:** B.Tech Major Project (Computer Science & Engineering, 2026–2027)
+- **Institution:** G.L. Bajaj Institute of Technology & Management, Greater Noida (AKTU, Lucknow)
+- **Project Guide:** Ms. Nitika (Assistant Professor)
+- **Team Members:**
+  - Divyanshu Maurya (`2301920100121`)
+  - Ayush Awasthi (`2301920100097`)
+  - Arpit Kumar (`2301920100079`)
+  - Devesh Talan (`2301920100118`)
