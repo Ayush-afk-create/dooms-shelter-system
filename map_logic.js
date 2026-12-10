@@ -659,3 +659,17 @@ function updateLiveHud(usersMap, sheltersData, assignments) {
 socket.on('tracking:update', (users) => updateLiveHud(users, null, null));
 socket.on('shelters:update', (sheltersData) => updateLiveHud(null, sheltersData, null));
 socket.on('evacuate:assignments', (data) => updateLiveHud(null, data?.shelters, data?.assignments));
+
+// --- RESET SIMULATION ---
+window.resetSimulation = function () {
+    socket.emit('admin:reset');
+    logToDashboard('🔄 Simulation reset to initial campus state.', 'sys');
+};
+
+socket.on('evacuate:reset', () => {
+    routeLines.forEach((line) => map.removeLayer(line));
+    routeLines = [];
+    isEvacuationActive = false;
+    const avgEl = document.getElementById('hud-avg-dist');
+    if (avgEl) avgEl.textContent = '—';
+});

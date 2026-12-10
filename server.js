@@ -201,6 +201,22 @@ io.on('connection', (socket) => {
         await runEvacuation();
     });
 
+    socket.on('admin:reset', () => {
+        initSimulatedUsers();
+        shelters.forEach((s) => {
+            s.current_occupancy = 0;
+            s.status = 'open';
+        });
+        for (const u of trackedUsers.values()) {
+            u.assignedShelter = null;
+            u.arrived = false;
+        }
+        io.emit('shelters:update', shelters);
+        io.emit('tracking:update', getAllUsers());
+        io.emit('evacuate:reset');
+        console.log('[RESET] Simulation reset to initial campus state.');
+    });
+
     socket.on('admin:toggleShelter', async ({ shelterId } = {}) => {
         const shelter = shelters.find((s) => s.id === shelterId || s.name === shelterId);
         if (!shelter) return;
