@@ -806,8 +806,20 @@ socket.on('admin:log', ({ message, type } = {}) => {
     if (message) logToDashboard(message, type || 'sys');
 });
 
-// --- SOS PRIORITY BEACON ---
+// --- SOS PRIORITY BEACON & NOTIFICATION ---
+document.addEventListener('click', () => {
+    if ('Notification' in window && Notification.permission === 'default') {
+        Notification.requestPermission();
+    }
+}, { once: true });
+
 socket.on('admin:sos', ({ id, name, lat, lon } = {}) => {
+    if ('Notification' in window && Notification.permission === 'granted') {
+        new Notification('🚨 DOOMS SOS ALERT', {
+            body: `${name} needs immediate assistance!`,
+            requireInteraction: true
+        });
+    }
     if (typeof lat === 'number' && typeof lon === 'number') {
         const sosRing = L.circleMarker([lat, lon], {
             radius: 22,
