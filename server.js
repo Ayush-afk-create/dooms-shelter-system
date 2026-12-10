@@ -205,6 +205,19 @@ io.on('connection', (socket) => {
         await runEvacuation();
     });
 
+    socket.on('civilian:arrived', () => {
+        const user = trackedUsers.get(socket.id);
+        if (!user || user.arrived) return;
+        user.arrived = true;
+        const target = shelters.find((s) => s.id === user.assignedShelter || s.name === user.assignedShelter);
+        if (target) {
+            target.current_occupancy = (target.current_occupancy || 0) + 1;
+            io.emit('shelters:update', shelters);
+        }
+        io.emit('tracking:update', getAllUsers());
+        console.log(`[ARRIVED] ${user.name} checked in safely at ${user.assignedShelter || 'shelter'}`);
+    });
+
     socket.on('admin:toggleDemo', () => {
         demoCiviliansEnabled = !demoCiviliansEnabled;
         console.log(`[DEMO] Simulated civilians ${demoCiviliansEnabled ? 'ENABLED' : 'DISABLED'}`);

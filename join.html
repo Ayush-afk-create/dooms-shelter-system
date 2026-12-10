@@ -4,6 +4,7 @@
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0, user-scalable=no">
     <title>DOOMS — Join Evacuation Network</title>
+    <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css" />
     <link href="https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@400;500;700&family=Space+Grotesk:wght@500;700&display=swap" rel="stylesheet">
     <style>
         :root {
@@ -636,4 +637,95 @@ document.addEventListener('visibilitychange', () => {
     }
 });
 document.addEventListener('click', requestDoomsWakeLock, { once: true });
+</script>
+
+<div id="student-extras" style="max-width:480px; margin:16px auto; padding:0 16px 32px;">
+    <div id="student-map-wrap" style="display:none; margin-bottom:16px; border:1px solid #334155; border-radius:10px; overflow:hidden;">
+        <div style="background:#0f172a; padding:8px 12px; font-size:0.78rem; font-weight:700; color:#38bdf8;">🗺️ LIVE EVACUATION ROUTE</div>
+        <div id="student-map" style="height:240px; width:100%;"></div>
+    </div>
+    <button id="reached-safely-btn" onclick="markReachedSafely()" style="display:none; width:100%; padding:12px; margin-bottom:16px; background:#22c55e; color:#0f172a; font-weight:800; border:none; border-radius:8px; cursor:pointer; font-size:0.95rem;">
+        ✅ I REACHED SAFELY
+    </button>
+    <div style="background:rgba(15,23,42,0.85); border:1px solid #334155; border-radius:10px; padding:12px;">
+        <div style="font-size:0.78rem; font-weight:700; color:#38bdf8; margin-bottom:8px;">🛡️ NEARBY OPEN SHELTERS</div>
+        <div id="student-shelters" style="display:flex; flex-direction:column; gap:6px; font-size:0.78rem; color:#e2e8f0;">Loading shelters...</div>
+    </div>
+</div>
+
+<script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
+<script>
+let studentMap = null;
+let studentRouteLayer = null;
+
+function renderStudentShelters(list) {
+    const el = document.getElementById('student-shelters');
+    if (!el || !Array.isArray(list)) return;
+    const open = list.filter((s) => s.status !== 'closed');
+    if (open.length === 0) {
+        el.innerHTML = '<div style="color:#94a3b8;">No open shelters available.</div>';
+        return;
+    }
+    el.innerHTML = open.map((s) => {
+        const avail = Math.max(0, (s.max_capacity || 0) - (s.current_occupancy || 0));
+        return `<div style="display:flex; justify-content:space-between; padding:6px 8px; background:rgba(255,255,255,0.04); border-radius:6px;">
+            <span style="font-weight:600;">${s.name}</span>
+            <span style="color:#22c55e; font-weight:700;">${avail} free</span>
+        </div>`;
+    }).join('');
+}
+
+fetch('/api/shelters').then((r) => r.json()).then(renderStudentShelters).catch(() => {});
+if (typeof socket !== 'undefined') {
+    socket.on('shelters:update', renderStudentShelters);
+    socket.on('evacuate:assigned', async (data) => {
+        const wrap = document.getElementById('student-map-wrap');
+        const btn = document.getElementById('reached-safely-btn');
+        if (wrap) wrap.style.display = 'block';
+        if (btn) {
+            btn.style.display = 'block';
+            btn.disabled = false;
+            btn.textContent = '✅ I REACHED SAFELY';
+        }
+        const lat = parseFloat(document.getElementById('display-lat')?.textContent) || 28.4744;
+        const lon = parseFloat(document.getElementById('display-lon')?.textContent) || 77.4930;
+        const bLat = data.bunkerLat;
+        const bLon = data.bunkerLon;
+        if (!studentMap) {
+            studentMap = L.map('student-map').setView([lat, lon], 15);
+            L.tileLayer('https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png', { maxZoom: 19 }).addTo(studentMap);
+        }
+        setTimeout(() => studentMap.invalidateSize(), 150);
+        if (studentRouteLayer) studentMap.removeLayer(studentRouteLayer);
+        const group = L.featureGroup([
+            L.circleMarker([lat, lon], { radius: 7, color: '#38bdf8', fillOpacity: 1 }).bindTooltip('You'),
+            L.circleMarker([bLat, bLon], { radius: 8, color: '#22c55e', fillOpacity: 1 }).bindTooltip(data.bunkerName || 'Shelter')
+        ]);
+        try {
+            const res = await fetch(`https://router.project-osrm.org/route/v1/driving/${lon},${lat};${bLon},${bLat}?overview=full&geometries=geojson`);
+            const json = await res.json();
+            if (json.code === 'Ok' && json.routes?.[0]?.geometry?.coordinates) {
+                const coords = json.routes[0].geometry.coordinates.map(([x, y]) => [y, x]);
+                L.polyline(coords, { color: '#38bdf8', weight: 4 }).addTo(group);
+            }
+        } catch (_) {
+            L.polyline([[lat, lon], [bLat, bLon]], { color: '#38bdf8', weight: 3, dashArray: '6,6' }).addTo(group);
+        }
+        studentRouteLayer = group.addTo(studentMap);
+        studentMap.fitBounds(group.getBounds().pad(0.25));
+    });
+}
+
+window.markReachedSafely = function () {
+    if (typeof socket !== 'undefined') {
+        socket.emit('civilian:arrived');
+    }
+    const btn = document.getElementById('reached-safely-btn');
+    if (btn) {
+        btn.disabled = true;
+        btn.textContent = '✅ Checked In Safely!';
+        btn.style.background = '#166534';
+        btn.style.color = '#dcfce7';
+    }
+};
 </script>
