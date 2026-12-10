@@ -239,11 +239,19 @@ io.on('connection', (socket) => {
     socket.on('disconnect', () => {
         const user = trackedUsers.get(socket.id);
         if (user) {
-            console.log(`[DISCONNECT] ${user.name}`);
+            console.log(`[DISCONNECT] ${user.name} (keeping last known location for 5m)`);
+            user.offline = true;
+            user.disconnectedAt = Date.now();
+            const disconnectedSocketId = socket.id;
+            setTimeout(() => {
+                const current = trackedUsers.get(disconnectedSocketId);
+                if (current && current.offline && Date.now() - current.disconnectedAt >= 299000) {
+                    trackedUsers.delete(disconnectedSocketId);
+                    io.emit('tracking:update', getAllUsers());
+                    io.emit('tracking:count', trackedUsers.size + simulatedUsers.length);
+                }
+            }, 300000);
         }
-        trackedUsers.delete(socket.id);
-        io.emit('tracking:update', getAllUsers());
-        io.emit('tracking:count', trackedUsers.size + simulatedUsers.length);
     });
 });
 

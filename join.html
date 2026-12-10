@@ -616,3 +616,24 @@
     </script>
 </body>
 </html>
+
+<script>
+// Keep screen awake (when supported) & auto-reconnect when returning to tab
+let doomsWakeLock = null;
+async function requestDoomsWakeLock() {
+    if ('wakeLock' in navigator) {
+        try {
+            doomsWakeLock = await navigator.wakeLock.request('screen');
+        } catch (_) {}
+    }
+}
+document.addEventListener('visibilitychange', () => {
+    if (document.visibilityState === 'visible') {
+        requestDoomsWakeLock();
+        if (typeof socket !== 'undefined' && socket.disconnected) {
+            socket.connect();
+        }
+    }
+});
+document.addEventListener('click', requestDoomsWakeLock, { once: true });
+</script>
