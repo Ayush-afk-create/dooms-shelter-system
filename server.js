@@ -215,6 +215,10 @@ io.on('connection', (socket) => {
             io.emit('shelters:update', shelters);
         }
         io.emit('tracking:update', getAllUsers());
+        io.emit('admin:log', {
+            message: `✅ ${user.name} reached ${user.assignedShelter || 'shelter'} safely!`,
+            type: 'success'
+        });
         console.log(`[ARRIVED] ${user.name} checked in safely at ${user.assignedShelter || 'shelter'}`);
     });
 

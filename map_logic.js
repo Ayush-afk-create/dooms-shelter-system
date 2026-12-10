@@ -801,3 +801,7 @@ window.startPlaceShelter = function () {
         logToDashboard(`🛡️ Added shelter "${name}" at (${e.latlng.lat.toFixed(4)}, ${e.latlng.lng.toFixed(4)})`, 'success');
     });
 };
+
+socket.on('admin:log', ({ message, type } = {}) => {
+    if (message) logToDashboard(message, type || 'sys');
+});
