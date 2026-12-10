@@ -336,7 +336,7 @@ setInterval(() => {
             moved = true;
         }
     }
-    if (moved) {
+    if (moved || occupancyChanged) {
         io.emit('tracking:update', getAllUsers());
     }
     if (occupancyChanged) {
