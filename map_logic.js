@@ -811,13 +811,60 @@ socket.on('admin:log', ({ message, type } = {}) => {
 });
 
 // --- SOS PRIORITY BEACON & NOTIFICATION ---
+let adminAudioCtx = null;
 document.addEventListener('click', () => {
     if ('Notification' in window && Notification.permission === 'default') {
         Notification.requestPermission();
     }
+    try {
+        const AudioCtx = window.AudioContext || window.webkitAudioContext;
+        if (AudioCtx && !adminAudioCtx) adminAudioCtx = new AudioCtx();
+        if (adminAudioCtx && adminAudioCtx.state === 'suspended') adminAudioCtx.resume();
+    } catch (_) {}
 }, { once: true });
 
+function playAdminSosSiren() {
+    try {
+        const AudioCtx = window.AudioContext || window.webkitAudioContext;
+        if (!AudioCtx) return;
+        const ctx = adminAudioCtx || new AudioCtx();
+        if (ctx.state === 'suspended') ctx.resume();
+        const now = ctx.currentTime;
+        for (let i = 0; i < 4; i++) {
+            const osc = ctx.createOscillator();
+            const gain = ctx.createGain();
+            osc.type = 'square';
+            osc.frequency.setValueAtTime(980, now + i * 0.42);
+            osc.frequency.linearRampToValueAtTime(620, now + i * 0.42 + 0.35);
+            gain.gain.setValueAtTime(1.0, now + i * 0.42);
+            gain.gain.exponentialRampToValueAtTime(0.05, now + i * 0.42 + 0.38);
+            osc.connect(gain);
+            gain.connect(ctx.destination);
+            osc.start(now + i * 0.42);
+            osc.stop(now + i * 0.42 + 0.4);
+        }
+    } catch (_) {}
+}
+
 socket.on('admin:sos', ({ id, name, lat, lon } = {}) => {
+    playAdminSosSiren();
+    let banner = document.getElementById('admin-sos-banner');
+    if (!banner) {
+        banner = document.createElement('div');
+        banner.id = 'admin-sos-banner';
+        banner.style.cssText = 'position:fixed; top:14px; left:50%; transform:translateX(-50%); z-index:9999; background:linear-gradient(135deg,#dc2626,#991b1b); color:white; border:2px solid #fca5a5; border-radius:10px; padding:12px 18px; display:flex; align-items:center; gap:14px; box-shadow:0 8px 28px rgba(239,68,68,0.65); font-weight:700;';
+        document.body.appendChild(banner);
+    }
+    banner.innerHTML = `
+        <span style="font-size:1.5rem;">🚨</span>
+        <div>
+            <div style="font-size:0.95rem;">SOS EMERGENCY: ${name}</div>
+            <div style="font-size:0.75rem; color:#fecaca;">Immediate assistance requested</div>
+        </div>
+        <button onclick="document.getElementById('admin-sos-banner').style.display='none'" style="padding:6px 10px; background:white; color:#991b1b; border:none; border-radius:6px; font-weight:800; cursor:pointer; font-size:0.75rem;">DISMISS</button>
+    `;
+    banner.style.display = 'flex';
+
     if ('Notification' in window && Notification.permission === 'granted') {
         new Notification('🚨 DOOMS SOS ALERT', {
             body: `${name} needs immediate assistance!`,
