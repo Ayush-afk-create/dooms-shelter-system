@@ -98,10 +98,14 @@ function initSimulatedUsers() {
 }
 initSimulatedUsers();
 
+let demoCiviliansEnabled = true;
+
 function getAllUsers() {
     const all = {};
     trackedUsers.forEach((u, k) => { all[k] = u; });
-    simulatedUsers.forEach((u) => { all[u.id] = u; });
+    if (demoCiviliansEnabled) {
+        simulatedUsers.forEach((u) => { all[u.id] = u; });
+    }
     return all;
 }
 
