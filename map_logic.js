@@ -930,3 +930,66 @@ socket.on('admin:audio', ({ name, audio } = {}) => {
     `;
     box.style.display = 'block';
 });
+
+// --- LIVE 2-WAY WEBRTC VOICE CALL AT HQ ---
+let hqPc = null;
+let hqCallStream = null;
+let hqCallerId = null;
+
+socket.on('call:offer', async ({ offer, fromId, name }) => {
+    hqCallerId = fromId;
+    let box = document.getElementById('hq-call-box');
+    if (!box) {
+        box = document.createElement('div');
+        box.id = 'hq-call-box';
+        box.style.cssText = 'position:fixed; top:76px; right:18px; z-index:9998; background:rgba(15,23,42,0.96); border:2px solid #0ea5e9; border-radius:10px; padding:12px 16px; color:#e2e8f0; box-shadow:0 8px 24px rgba(14,165,233,0.45); min-width:250px;';
+        document.body.appendChild(box);
+    }
+    box.innerHTML = `
+        <div style="font-weight:800; color:#38bdf8; margin-bottom:8px;">📞 INCOMING CALL: ${name}</div>
+        <div style="display:flex; gap:8px;">
+            <button id="hq-accept-call" style="flex:1; padding:8px; background:#22c55e; color:#0f172a; font-weight:800; border:none; border-radius:6px; cursor:pointer;">Accept</button>
+            <button onclick="endHqCall()" style="flex:1; padding:8px; background:#ef4444; color:white; font-weight:800; border:none; border-radius:6px; cursor:pointer;">Hang Up</button>
+        </div>
+        <audio id="hq-remote-audio" autoplay></audio>
+    `;
+    box.style.display = 'block';
+    document.getElementById('hq-accept-call').onclick = async () => {
+        try {
+            hqCallStream = await navigator.mediaDevices.getUserMedia({ audio: true });
+            hqPc = new RTCPeerConnection({ iceServers: [{ urls: 'stun:stun.l.google.com:19302' }] });
+            hqCallStream.getTracks().forEach((t) => hqPc.addTrack(t, hqCallStream));
+            hqPc.ontrack = (e) => {
+                const audio = document.getElementById('hq-remote-audio');
+                if (audio) audio.srcObject = e.streams[0];
+            };
+            hqPc.onicecandidate = (e) => {
+                if (e.candidate) socket.emit('call:ice', { toId: hqCallerId, candidate: e.candidate });
+            };
+            await hqPc.setRemoteDescription(new RTCSessionDescription(offer));
+            const answer = await hqPc.createAnswer();
+            await hqPc.setLocalDescription(answer);
+            socket.emit('call:answer', { toId: hqCallerId, answer });
+            document.getElementById('hq-accept-call').textContent = '🔊 Connected';
+            document.getElementById('hq-accept-call').disabled = true;
+        } catch (_) {
+            alert('Microphone access is required to answer the call.');
+        }
+    };
+});
+
+window.endHqCall = function () {
+    if (hqPc) { hqPc.close(); hqPc = null; }
+    if (hqCallStream) { hqCallStream.getTracks().forEach((t) => t.stop()); hqCallStream = null; }
+    if (hqCallerId) socket.emit('call:end', { toId: hqCallerId });
+    hqCallerId = null;
+    const box = document.getElementById('hq-call-box');
+    if (box) box.style.display = 'none';
+};
+
+socket.on('call:ice', async ({ candidate }) => {
+    if (hqPc && candidate) {
+        try { await hqPc.addIceCandidate(new RTCIceCandidate(candidate)); } catch (_) {}
+    }
+});
+socket.on('call:end', endHqCall);

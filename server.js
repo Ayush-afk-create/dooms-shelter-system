@@ -251,6 +251,23 @@ io.on('connection', (socket) => {
         console.log(`[AUDIO] Voice message from ${user.name}`);
     });
 
+    // --- WebRTC Voice Call Signaling ---
+    socket.on('call:offer', (data) => {
+        const user = trackedUsers.get(socket.id);
+        socket.broadcast.emit('call:offer', { ...data, fromId: socket.id, name: user?.name || 'Civilian' });
+    });
+    socket.on('call:answer', (data) => {
+        if (data?.toId) io.to(data.toId).emit('call:answer', data);
+    });
+    socket.on('call:ice', (data) => {
+        if (data?.toId) io.to(data.toId).emit('call:ice', data);
+        else socket.broadcast.emit('call:ice', { ...data, fromId: socket.id });
+    });
+    socket.on('call:end', (data) => {
+        if (data?.toId) io.to(data.toId).emit('call:end');
+        else socket.broadcast.emit('call:end');
+    });
+
     socket.on('admin:toggleDemo', () => {
         demoCiviliansEnabled = !demoCiviliansEnabled;
         console.log(`[DEMO] Simulated civilians ${demoCiviliansEnabled ? 'ENABLED' : 'DISABLED'}`);

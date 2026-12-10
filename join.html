@@ -653,6 +653,9 @@ document.addEventListener('click', requestDoomsWakeLock, { once: true });
     <button id="ptt-btn" onclick="toggleWalkieTalkie()" style="width:100%; padding:12px; margin-bottom:16px; background:#6366f1; color:white; font-weight:800; border:none; border-radius:8px; cursor:pointer; font-size:0.95rem;">
         🎙️ TALK TO HQ (AUDIO)
     </button>
+    <button id="voice-call-btn" onclick="toggleVoiceCall()" style="width:100%; padding:12px; margin-bottom:16px; background:#0ea5e9; color:white; font-weight:800; border:none; border-radius:8px; cursor:pointer; font-size:0.95rem;">
+        📞 VOICE CALL HQ
+    </button>
     <div style="background:rgba(15,23,42,0.85); border:1px solid #334155; border-radius:10px; padding:12px;">
         <div style="font-size:0.78rem; font-weight:700; color:#38bdf8; margin-bottom:8px;">🛡️ NEARBY OPEN SHELTERS</div>
         <div id="student-shelters" style="display:flex; flex-direction:column; gap:6px; font-size:0.78rem; color:#e2e8f0;">Loading shelters...</div>
@@ -909,4 +912,67 @@ window.toggleWalkieTalkie = async function () {
         alert('Microphone access is required to send audio to HQ.');
     }
 };
+</script>
+
+<audio id="civilian-remote-audio" autoplay></audio>
+<script>
+// --- LIVE 2-WAY WEBRTC VOICE CALL TO HQ ---
+let civPc = null;
+let civStream = null;
+
+window.toggleVoiceCall = async function () {
+    const btn = document.getElementById('voice-call-btn');
+    if (civPc) {
+        endCivilianCall();
+        return;
+    }
+    try {
+        civStream = await navigator.mediaDevices.getUserMedia({ audio: true });
+        civPc = new RTCPeerConnection({ iceServers: [{ urls: 'stun:stun.l.google.com:19302' }] });
+        civStream.getTracks().forEach((t) => civPc.addTrack(t, civStream));
+        civPc.ontrack = (e) => {
+            const audio = document.getElementById('civilian-remote-audio');
+            if (audio) audio.srcObject = e.streams[0];
+        };
+        civPc.onicecandidate = (e) => {
+            if (e.candidate && typeof socket !== 'undefined') {
+                socket.emit('call:ice', { candidate: e.candidate });
+            }
+        };
+        const offer = await civPc.createOffer();
+        await civPc.setLocalDescription(offer);
+        if (typeof socket !== 'undefined') {
+            socket.emit('call:offer', { offer });
+        }
+        if (btn) {
+            btn.textContent = '📴 END VOICE CALL';
+            btn.style.background = '#ef4444';
+        }
+    } catch (_) {
+        alert('Microphone access is required for voice call.');
+    }
+};
+
+function endCivilianCall() {
+    if (civPc) { civPc.close(); civPc = null; }
+    if (civStream) { civStream.getTracks().forEach((t) => t.stop()); civStream = null; }
+    if (typeof socket !== 'undefined') socket.emit('call:end');
+    const btn = document.getElementById('voice-call-btn');
+    if (btn) {
+        btn.textContent = '📞 VOICE CALL HQ';
+        btn.style.background = '#0ea5e9';
+    }
+}
+
+if (typeof socket !== 'undefined') {
+    socket.on('call:answer', async ({ answer }) => {
+        if (civPc && answer) await civPc.setRemoteDescription(new RTCSessionDescription(answer));
+    });
+    socket.on('call:ice', async ({ candidate }) => {
+        if (civPc && candidate) {
+            try { await civPc.addIceCandidate(new RTCIceCandidate(candidate)); } catch (_) {}
+        }
+    });
+    socket.on('call:end', endCivilianCall);
+}
 </script>
