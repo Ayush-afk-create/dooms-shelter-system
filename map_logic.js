@@ -33,11 +33,11 @@ const socket = io();
 const hostels = [];
 
 const bunkers = [
-    { id: 'GL Bajaj Academic Block A Bunker', lat: 28.4744, lon: 77.4930, max_capacity: 1200, current_occupancy: 0, color: '#138808' },
-    { id: 'Knowledge Park 3 Central Auditorium Shelter', lat: 28.4768, lon: 77.4905, max_capacity: 900, current_occupancy: 0, color: '#138808' },
-    { id: 'KP-III North Tech Hub Shelter', lat: 28.4782, lon: 77.4962, max_capacity: 1500, current_occupancy: 0, color: '#138808' },
-    { id: 'Pari Chowk Metro Underground Shelter', lat: 28.4712, lon: 77.4888, max_capacity: 2000, current_occupancy: 0, color: '#138808' },
-    { id: 'GL Bajaj Sports Complex Safe Zone', lat: 28.4720, lon: 77.4968, max_capacity: 800, current_occupancy: 0, color: '#138808' }
+    { id: 'GL Bajaj Academic Block A Shelter', lat: 28.4744, lon: 77.4930, max_capacity: 1200, current_occupancy: 0, color: '#138808' },
+    { id: 'Knowledge Park III Central Ground Shelter', lat: 28.4768, lon: 77.4905, max_capacity: 900, current_occupancy: 0, color: '#138808' },
+    { id: 'Ram-Eesh Institute Campus Shelter', lat: 28.4782, lon: 77.4962, max_capacity: 1500, current_occupancy: 0, color: '#138808' },
+    { id: 'APJ Abdul Kalam Road / Sharda Gate Shelter', lat: 28.4712, lon: 77.4888, max_capacity: 2000, current_occupancy: 0, color: '#138808' },
+    { id: 'Kaladham / KCC Institute Safe Zone', lat: 28.4720, lon: 77.4968, max_capacity: 800, current_occupancy: 0, color: '#138808' }
 ];
 
 // --- LIVE USER TRACKING ---
