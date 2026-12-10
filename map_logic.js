@@ -926,9 +926,26 @@ socket.on('admin:audio', ({ name, audio } = {}) => {
             <span style="font-size:0.8rem; font-weight:700; color:#a5b4fc;">🎙️ HQ AUDIO: ${name}</span>
             <button onclick="document.getElementById('hq-audio-box').style.display='none'" style="background:transparent; border:none; color:#94a3b8; cursor:pointer;">✕</button>
         </div>
-        <audio controls autoplay src="${audio}" style="width:100%; height:32px;"></audio>
+        <audio id="hq-audio-player" controls src="${audio}" style="width:100%; height:34px; margin-bottom:6px;"></audio>
+        <button onclick="document.getElementById('hq-audio-player').play()" style="width:100%; padding:6px; background:#6366f1; color:white; font-weight:700; border:none; border-radius:6px; cursor:pointer; font-size:0.78rem;">▶ PLAY VOICE MESSAGE</button>
     `;
     box.style.display = 'block';
+    const player = document.getElementById('hq-audio-player');
+    if (player) player.play().catch(() => {});
+});
+
+socket.on('admin:message', ({ name, text } = {}) => {
+    if (!text) return;
+    let box = document.getElementById('hq-msg-box');
+    if (!box) {
+        box = document.createElement('div');
+        box.id = 'hq-msg-box';
+        box.style.cssText = 'position:fixed; bottom:18px; left:50%; transform:translateX(-50%); z-index:9998; background:rgba(15,23,42,0.96); border:1px solid #6366f1; border-radius:10px; padding:10px 16px; color:#e2e8f0; box-shadow:0 8px 24px rgba(0,0,0,0.5); max-width:360px;';
+        document.body.appendChild(box);
+    }
+    box.innerHTML = `<span style="color:#a5b4fc; font-weight:700;">💬 ${name}:</span> ${text}`;
+    box.style.display = 'block';
+    setTimeout(() => { box.style.display = 'none'; }, 10000);
 });
 
 // --- LIVE 2-WAY WEBRTC VOICE CALL AT HQ ---

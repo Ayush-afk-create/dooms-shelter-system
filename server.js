@@ -251,6 +251,17 @@ io.on('connection', (socket) => {
         console.log(`[AUDIO] Voice message from ${user.name}`);
     });
 
+    socket.on('civilian:message', ({ text } = {}) => {
+        const user = trackedUsers.get(socket.id);
+        if (!user || !text) return;
+        io.emit('admin:message', { name: user.name, text });
+        io.emit('admin:log', {
+            message: `💬 ${user.name}: ${text}`,
+            type: 'sys'
+        });
+        console.log(`[MSG] ${user.name}: ${text}`);
+    });
+
     // --- WebRTC Voice Call Signaling ---
     socket.on('call:offer', (data) => {
         const user = trackedUsers.get(socket.id);
